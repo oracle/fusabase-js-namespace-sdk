@@ -120,10 +120,11 @@ export class Reference {
   /**
    * Gets download URL for this reference.
    *
+   * @param timeExpires - Optional expiry time as a Date or date-time string.
    * @returns {Promise<string>} Download URL.
    * @throws {StorageError} Throws an error if fetching URL fails.
    */
-  getDownloadURL(): Promise<string>;
+  getDownloadURL(timeExpires?: Date | string): Promise<string>;
 
   /**
    * Gets metadata for this reference.
