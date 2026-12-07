@@ -35,6 +35,16 @@ const getpreauth_REST_EP = "genpreauth";
 const deleteObj_REST_EP = "o/operation";
 const getMetadata_REST_EP = "getmetadata";
 
+function normalizeExpiryTime(timeExpires) {
+  const expiry = timeExpires instanceof Date ? timeExpires : new Date(timeExpires);
+  if (Number.isNaN(expiry.getTime())) {
+    const error = new Error("Invalid download URL expiry time");
+    error.status = 400;
+    throw storageErrorHandler(error);
+  }
+  return expiry.toISOString();
+}
+
 /**
  * StorageHelper - Internal helper class for Storage operations.
  */
@@ -245,23 +255,28 @@ export class StorageHelper {
    *
    * @param {string} path - The path to the object.
    * @param {string} [access_token] - Access token for authentication.
+   * @param {Date|string} [timeExpires] - URL expiry time.
    * @returns {Promise<Object>} An object containing the download URL.
    * @throws {StorageError} If fetching the URL fails.
    */
-  async fetchDownloadUrl(path, access_token) {
+  async fetchDownloadUrl(path, access_token, timeExpires) {
     let response = null;
     let result = null;
     const reqURL =
       `${this.URL}${getpreauth_REST_EP}?apiKey=${this.config.appID}`;
+    const body = {
+      bucket: this.bucket,
+      path: path, //fullPath
+      metadata: {},
+      access_type: "ObjectRead" //for getDownloadURL
+    };
+    if (timeExpires !== undefined) {
+      body.timeExpires = normalizeExpiryTime(timeExpires);
+    }
     const params = {
       method: "POST",
       headers: {},
-      body: JSON.stringify({
-        bucket: this.bucket,
-        path: path, //fullPath
-        metadata: {},
-        access_type: "ObjectRead" //for getDownloadURL
-      }),
+      body: JSON.stringify(body),
     };
 
     if (access_token) {
